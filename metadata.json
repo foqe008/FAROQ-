@@ -1,0 +1,7 @@
+{
+  "name": "الفاروق للمحاسبة والصيرفة Pro",
+  "description": "نظام ERP سحابي متطور لإدارة العملات والحسابات المالية مع دعم الذكاء الاصطناعي.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}
