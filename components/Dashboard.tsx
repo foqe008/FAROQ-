@@ -1,13 +1,29 @@
 
 import React, { useMemo, useState } from 'react';
 import { db } from '../services/db';
-import { Currency } from '../types';
-import { MAIN_BOX_ID } from '../constants';
-import { Wallet, TrendingUp, TrendingDown, Activity, Landmark, ShieldCheck } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, LineChart, Line } from 'recharts';
+import { Currency, TransactionType } from '../types';
+import { MAIN_BOX_ID, GENERAL_INCOME_ID, GENERAL_EXPENSE_ID } from '../constants';
+import { 
+  Wallet, 
+  TrendingUp, 
+  TrendingDown, 
+  Activity, 
+  Landmark, 
+  ShieldCheck, 
+  ArrowDownCircle, 
+  ArrowUpCircle, 
+  Plus, 
+  X,
+  CheckCircle2
+} from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import AmountInput from './AmountInput';
 
 const Dashboard: React.FC = () => {
   const [netCur, setNetCur] = useState<Currency>(Currency.USD);
+  const [showQuickModal, setShowQuickModal] = useState<'RECEIPT' | 'PAYMENT' | null>(null);
+  const [quickForm, setQuickForm] = useState({ amount: '', currency: Currency.IQD, description: '' });
+
   const balances = useMemo(() => db.getAccountBalances(MAIN_BOX_ID), []);
   const netWorth = useMemo(() => db.getNetWorth(netCur), [netCur]);
   const txs = db.getTransactions().slice(-6).reverse();
@@ -17,6 +33,42 @@ const Dashboard: React.FC = () => {
     { name: 'دولار', value: balances.USD, color: '#0ea5e9' },
     { name: 'يورو', value: balances.EUR, color: '#8b5cf6' }
   ];
+
+  const handleQuickSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const amt = parseFloat(quickForm.amount.replace(/,/g, '')) || 0;
+    if (amt <= 0) return alert("يرجى إدخال مبلغ صحيح");
+
+    const user = JSON.parse(localStorage.getItem('farooq_session') || '{}');
+
+    if (showQuickModal === 'RECEIPT') {
+      db.addTransaction({
+        date: new Date().toISOString().split('T')[0],
+        type: TransactionType.RECEIPT,
+        accountId: MAIN_BOX_ID,
+        relatedAccountId: GENERAL_INCOME_ID,
+        amount: amt,
+        currency: quickForm.currency,
+        description: quickForm.description || "قبض مباشر (إيراد)",
+        createdBy: user.username || 'ADMIN'
+      });
+    } else {
+      db.addTransaction({
+        date: new Date().toISOString().split('T')[0],
+        type: TransactionType.PAYMENT,
+        accountId: MAIN_BOX_ID,
+        relatedAccountId: GENERAL_EXPENSE_ID,
+        amount: amt,
+        currency: quickForm.currency,
+        description: quickForm.description || "صرف مباشر (مصروف)",
+        createdBy: user.username || 'ADMIN'
+      });
+    }
+
+    setShowQuickModal(null);
+    setQuickForm({ amount: '', currency: Currency.IQD, description: '' });
+    window.location.reload(); // تحديث سريع للأرصدة
+  };
 
   return (
     <div className="space-y-8 animate-fadeIn">
@@ -37,19 +89,92 @@ const Dashboard: React.FC = () => {
             </div>
             <p className="text-emerald-500/60 text-xs mt-4 font-bold">بناءً على أسعار الشراء الحالية في الإعدادات</p>
           </div>
-          <div className="flex gap-4">
-            <div className="bg-white/10 backdrop-blur-md p-6 rounded-3xl border border-white/10">
-              <p className="text-[10px] text-emerald-300 font-black mb-1">عدد العمليات</p>
-              <p className="text-2xl font-black">{db.getTransactions().length}</p>
-            </div>
-            <div className="bg-white/10 backdrop-blur-md p-6 rounded-3xl border border-white/10">
-              <p className="text-[10px] text-emerald-300 font-black mb-1">الحسابات النشطة</p>
-              <p className="text-2xl font-black">{db.getAccounts().length}</p>
+          
+          {/* Quick Actions Card */}
+          <div className="bg-white/5 backdrop-blur-xl p-8 rounded-[2.5rem] border border-white/10 flex flex-col gap-4 min-w-[300px]">
+            <p className="text-[10px] font-black text-emerald-300 uppercase tracking-widest text-center border-b border-white/10 pb-3 mb-1">العمليات المباشرة للصندوق</p>
+            <div className="grid grid-cols-2 gap-4">
+               <button 
+                 onClick={() => setShowQuickModal('RECEIPT')}
+                 className="flex flex-col items-center gap-2 p-4 bg-emerald-500 text-emerald-950 rounded-3xl font-black text-xs hover:bg-white transition-all shadow-lg active:scale-95"
+               >
+                 <ArrowDownCircle size={24} /> قبض مباشر
+               </button>
+               <button 
+                 onClick={() => setShowQuickModal('PAYMENT')}
+                 className="flex flex-col items-center gap-2 p-4 bg-rose-500 text-rose-950 rounded-3xl font-black text-xs hover:bg-white transition-all shadow-lg active:scale-95"
+               >
+                 <ArrowUpCircle size={24} /> صرف مباشر
+               </button>
             </div>
           </div>
         </div>
         <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl -mr-20 -mt-20" />
       </div>
+
+      {/* Quick Action Modal */}
+      {showQuickModal && (
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-xl z-[100] flex items-center justify-center p-6">
+          <div className="bg-white rounded-[4rem] p-12 w-full max-w-xl shadow-2xl animate-scaleIn border border-white/20">
+            <div className="flex justify-between items-center mb-10">
+              <div>
+                <h3 className="text-3xl font-black tracking-tight text-slate-900">
+                  {showQuickModal === 'RECEIPT' ? 'عملية قبض مباشر' : 'عملية صرف مباشر'}
+                </h3>
+                <p className="text-xs font-bold text-slate-400 mt-1 uppercase tracking-widest">Instant Box Transaction</p>
+              </div>
+              <button onClick={() => setShowQuickModal(null)} className="p-4 bg-slate-50 rounded-full text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-all"><X size={28}/></button>
+            </div>
+
+            <form onSubmit={handleQuickSubmit} className="space-y-8">
+              <div className="space-y-4">
+                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest px-4 block text-center">المبلغ النقدي</label>
+                 <AmountInput 
+                   autoFocus
+                   className={`w-full p-8 rounded-[2.5rem] font-black text-5xl text-center shadow-inner border-none ${
+                     showQuickModal === 'RECEIPT' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                   }`}
+                   value={quickForm.amount}
+                   onChange={v => setQuickForm({...quickForm, amount: v})}
+                   placeholder="0.00"
+                 />
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 p-2 bg-slate-50 rounded-2xl border border-slate-100">
+                {Object.values(Currency).map(c => (
+                  <button 
+                    key={c} 
+                    type="button" 
+                    onClick={() => setQuickForm({...quickForm, currency: c})} 
+                    className={`py-4 rounded-xl text-[10px] font-black transition-all ${quickForm.currency === c ? 'bg-white text-emerald-900 shadow-md' : 'text-slate-400'}`}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-slate-400 px-4 uppercase tracking-widest">البيان (اختياري)</label>
+                <input 
+                  className="w-full p-6 bg-slate-50 border border-slate-100 rounded-3xl font-bold text-lg outline-none focus:ring-4 focus:ring-emerald-500/5"
+                  placeholder={showQuickModal === 'RECEIPT' ? "مثال: مبيعات، أرباح جانبية..." : "مثال: وقود، صيانة، قرطاسية..."}
+                  value={quickForm.description}
+                  onChange={e => setQuickForm({...quickForm, description: e.target.value})}
+                />
+              </div>
+
+              <button 
+                type="submit"
+                className={`w-full py-8 rounded-[2.5rem] font-black text-2xl flex items-center justify-center gap-4 shadow-2xl active:scale-95 transition-all ${
+                  showQuickModal === 'RECEIPT' ? 'bg-emerald-900 text-white' : 'bg-rose-900 text-white'
+                }`}
+              >
+                <CheckCircle2 size={32} /> تأكيد العملية فوراً
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm relative group overflow-hidden">

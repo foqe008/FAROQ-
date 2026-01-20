@@ -1,6 +1,8 @@
 
 export const APP_NAME = "AL-FAROQ";
 export const MAIN_BOX_ID = "MAIN_CASH_001";
+export const GENERAL_INCOME_ID = "GEN_INCOME_001";
+export const GENERAL_EXPENSE_ID = "GEN_EXPENSE_001";
 
 export const UI = {
   DASHBOARD: "لوحة القيادة",

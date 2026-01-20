@@ -1,6 +1,6 @@
 
 import { Account, Transaction, SystemSettings, User, Currency, TransactionType } from '../types';
-import { MAIN_BOX_ID } from '../constants';
+import { MAIN_BOX_ID, GENERAL_INCOME_ID, GENERAL_EXPENSE_ID } from '../constants';
 
 const KEYS = {
   ACCOUNTS: 'farooq_v1_accounts',
@@ -24,7 +24,9 @@ export const db = {
   init: () => {
     if (!localStorage.getItem(KEYS.ACCOUNTS)) {
       localStorage.setItem(KEYS.ACCOUNTS, JSON.stringify([
-        { id: MAIN_BOX_ID, name: "الصندوق الرئيسي", type: 'CASH_BOX', createdAt: Date.now() }
+        { id: MAIN_BOX_ID, name: "الصندوق الرئيسي", type: 'CASH_BOX', createdAt: Date.now() },
+        { id: GENERAL_INCOME_ID, name: "إيرادات عامة", type: 'PROFIT', createdAt: Date.now() },
+        { id: GENERAL_EXPENSE_ID, name: "مصاريف عامة", type: 'EXPENSE', createdAt: Date.now() }
       ]));
     }
     if (!localStorage.getItem(KEYS.SETTINGS)) localStorage.setItem(KEYS.SETTINGS, JSON.stringify(DEFAULT_SETTINGS));
@@ -132,7 +134,6 @@ export const db = {
           if (tx.type === TransactionType.RECEIPT || tx.type === TransactionType.OPENING) return bal + tx.amount;
           if (tx.type === TransactionType.PAYMENT || tx.type === TransactionType.TRANSFER) return bal - tx.amount;
           if (tx.type === TransactionType.EXCHANGE) {
-            // منطق التصريف: إذا كان البيان يحتوي على "داخل" فهو إضافة، غير ذلك فهو خصم
             return tx.description.includes('داخل') ? bal + tx.amount : bal - tx.amount;
           }
         }
@@ -174,7 +175,6 @@ export const db = {
   saveUser: (user: Omit<User, 'id'>) => {
     const users = db.getUsers();
     
-    // التحقق من تكرار اسم المستخدم
     const existing = users.find(u => u.username.toUpperCase() === user.username.toUpperCase());
     if (existing) {
       throw new Error("اسم المستخدم هذا موجود مسبقاً في النظام.");
