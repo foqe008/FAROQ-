@@ -1,0 +1,175 @@
+{
+  "entities": {
+    "Account": {
+      "title": "Account",
+      "description": "Financial accounts (boxes, customers, expenses, etc.)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["CASH_BOX", "EMPLOYEE_BOX", "CUSTOMER", "EXPENSE", "PROFIT", "CAPITAL"] },
+        "linkedUserId": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "name", "type", "createdAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Individual financial transactions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "seqId": { "type": "number" },
+        "date": { "type": "string", "format": "date" },
+        "type": { "type": "string", "enum": ["RECEIPT", "PAYMENT", "EXCHANGE", "TRANSFER", "OPENING", "MATCHING", "REMITTANCE"] },
+        "status": { "type": "string", "enum": ["COMPLETED", "PENDING_ACCEPTANCE", "PENDING_APPROVAL", "REJECTED", "DELETED", "NEEDS_AUDIT"] },
+        "accountId": { "type": "string" },
+        "relatedAccountId": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["IQD", "USD", "EUR"] },
+        "rate": { "type": "number" },
+        "exchangeAmount": { "type": "number" },
+        "exchangeCurrency": { "type": "string", "enum": ["IQD", "USD", "EUR"] },
+        "description": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "exchangeGroupId": { "type": "string" },
+        "externalId": { "type": "string" }
+      },
+      "required": ["id", "date", "type", "status", "accountId", "amount", "currency", "description", "createdBy", "createdAt"]
+    },
+    "SystemSettings": {
+      "title": "System Settings",
+      "description": "Global application configuration",
+      "type": "object",
+      "properties": {
+        "rates": { "type": "object" },
+        "defaultCurrency": { "type": "string", "enum": ["IQD", "USD", "EUR"] },
+        "showAccountantName": { "type": "boolean" },
+        "darkMode": { "type": "boolean" }
+      }
+    },
+    "User": {
+      "title": "User",
+      "description": "Application users",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "username": { "type": "string" },
+        "role": { "type": "string", "enum": ["ADMIN", "USER"] },
+        "deleted": { "type": "boolean" }
+      },
+      "required": ["id", "username", "role"]
+    },
+    "Jard": {
+      "title": "Jard",
+      "description": "Account balancing / inventory records",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "accountId": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "counts": { "type": "object" },
+        "systemBalances": { "type": "object" },
+        "status": { "type": "string", "enum": ["PENDING_APPROVAL", "APPROVED", "NEEDS_AUDIT"] },
+        "createdAt": { "type": "number" },
+        "approvedBy": { "type": "string" },
+        "note": { "type": "string" }
+      },
+      "required": ["id", "accountId", "date", "counts", "systemBalances", "status", "createdAt"]
+    },
+    "Remittance": {
+      "title": "Remittance",
+      "description": "Money transfer records",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["OUTGOING", "INCOMING"] },
+        "status": { "type": "string", "enum": ["PENDING", "COMPLETED", "CANCELLED"] },
+        "date": { "type": "string", "format": "date" },
+        "senderName": { "type": "string" },
+        "receiverName": { "type": "string" },
+        "phone": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["IQD", "USD", "EUR"] },
+        "internalCommission": { "type": "number" },
+        "externalCommission": { "type": "number" },
+        "totalCommission": { "type": "number" },
+        "referenceNumber": { "type": "string" },
+        "sourceAgent": { "type": "string" },
+        "commissionPaidStatus": { "type": "string", "enum": ["PREPAID", "DEDUCTED", "NONE"] },
+        "description": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "accountId": { "type": "string" },
+        "cashBoxId": { "type": "string" }
+      },
+      "required": ["id", "type", "status", "date", "senderName", "receiverName", "amount", "currency", "createdBy", "createdAt", "accountId", "cashBoxId"]
+    },
+    "Session": {
+      "title": "Session",
+      "description": "User login sessions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "ip": { "type": "string" },
+        "userAgent": { "type": "string" },
+        "deviceType": { "type": "string" },
+        "lastActive": { "type": "number" },
+        "loginAt": { "type": "number" }
+      },
+      "required": ["id", "userId", "username", "ip", "deviceType", "lastActive", "loginAt"]
+    },
+    "BlockedItem": {
+      "title": "Blocked Item",
+      "description": "Blocked IPs or devices",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "enum": ["IP", "DEVICE"] },
+        "value": { "type": "string" },
+        "reason": { "type": "string" },
+        "blockedAt": { "type": "number" },
+        "deleted": { "type": "boolean" }
+      },
+      "required": ["id", "type", "value", "blockedAt"]
+    }
+  },
+  "firestore": {
+    "accounts/{accountId}": {
+      "schema": "Account",
+      "description": "Financial accounts"
+    },
+    "transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Financial transactions"
+    },
+    "settings/global": {
+      "schema": "SystemSettings",
+      "description": "System settings"
+    },
+    "users/{userId}": {
+      "schema": "User",
+      "description": "App users"
+    },
+    "jards/{jardId}": {
+      "schema": "Jard",
+      "description": "Audit records"
+    },
+    "remittances/{remittanceId}": {
+      "schema": "Remittance",
+      "description": "Remittance transfers"
+    },
+    "sessions/{sessionId}": {
+      "schema": "Session",
+      "description": "Active user sessions"
+    },
+    "blocklist/{blockId}": {
+      "schema": "BlockedItem",
+      "description": "Security blocklist"
+    }
+  }
+}

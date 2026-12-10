@@ -32,7 +32,7 @@ const Accounts: React.FC<Props> = ({ onUpdate, currentUser }) => {
     onUpdate();
   };
 
-  const filtered = accounts.filter(a => a.name.includes(search));
+  const filtered = accounts.filter(a => a.type !== 'EMPLOYEE_BOX' && a.name.includes(search));
 
   return (
     <div className="animate-fadeIn space-y-8">

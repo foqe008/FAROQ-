@@ -1,0 +1,7 @@
+#:schema https://api.cloudflare.com/schemas/v2/wrangler.json
+name = "al-farooq-accounting"
+pages_build_output_dir = "dist"
+compatibility_date = "2024-03-01"
+
+[vars]
+# سيتم جلب مفتاح GEMINI_API_KEY من متغيرات البيئة الآمنة (Variables and Secrets) المضافة في لوحة تحكم Cloudflare

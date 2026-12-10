@@ -1,6 +1,5 @@
 
 import React, { useState } from 'react';
-import { GoogleGenAI } from '@google/genai';
 import { db } from '../services/db';
 import { MAIN_BOX_ID } from '../constants';
 import { Send, Bot } from 'lucide-react';
@@ -21,35 +20,36 @@ const AIAssistant: React.FC = () => {
     setLoading(true);
 
     try {
-      const accounts = db.getAccounts();
-      const balances = accounts.map(a => ({
+      const allAccounts = await db.getAccounts();
+      const balances = await Promise.all(allAccounts.map(async a => ({
         name: a.name,
-        balance: db.getAccountBalances(a.id)
-      }));
+        balance: await db.getAccountBalances(a.id)
+      })));
 
-      const context = `
-        Current Accounting Data:
-        Main Cash Box Balance: ${JSON.stringify(db.getAccountBalances(MAIN_BOX_ID))}
-        Customer Accounts and their balances: ${JSON.stringify(balances)}
-        
-        System Rules:
-        IQD = Iraqi Dinar, USD = US Dollar.
-        You are a senior financial advisor for the Al-Farooq accounting system.
-        Answer in Arabic. Keep it professional and helpful.
-      `;
+      const mainBoxBalance = await db.getAccountBalances(MAIN_BOX_ID);
 
-      // Create a fresh instance for the request
-      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-      const response = await ai.models.generateContent({
-        model: 'gemini-3-pro-preview',
-        contents: `${context}\n\nUser Question: ${userMsg}`,
-        config: {
-          systemInstruction: "You are a professional accountant assistant for 'Al-Farooq Accounting'. Help users understand their balances, detect anomalies, or provide summaries. Always respond in Arabic."
-        }
+      const context = `رصيد الصندوق الرئيسي: ${JSON.stringify(mainBoxBalance)}\nأرصدة حسابات العملاء: ${JSON.stringify(balances)}`;
+
+      const response = await fetch("/api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: userMsg,
+          history: messages,
+          context: context
+        })
       });
 
-      // Use the .text property directly
-      setMessages(prev => [...prev, { role: 'ai', content: response.text || 'عذراً، لم أستطع فهم الطلب.' }]);
+      if (!response.ok) {
+        throw new Error("HTTP error " + response.status);
+      }
+
+      const data = await response.json();
+      if (data.error) {
+        throw new Error(data.error);
+      }
+
+      setMessages(prev => [...prev, { role: 'ai', content: data.text || 'عذراً، لم أستطع فهم الطلب.' }]);
     } catch (error) {
       console.error(error);
       setMessages(prev => [...prev, { role: 'ai', content: 'حدث خطأ أثناء الاتصال بالخادم الذكي.' }]);
